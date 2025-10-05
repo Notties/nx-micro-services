@@ -1,0 +1,19 @@
+{
+  "name": "post",
+  "sourceRoot": "apps/post/src",
+  "targets": {
+    "build": {
+      "executor": "nx:run-commands",
+      "options": { "command": "tsc -p apps/post/tsconfig.app.json" }
+    },
+    "serve": {
+      "executor": "nx:run-commands",
+      "options": { "command": "node dist/apps/post/src/main.js" },
+      "dependsOn": ["build"]
+    },
+    "serve:dev": {
+      "executor": "nx:run-commands",
+      "options": { "command": "ts-node-dev --respawn --transpile-only apps/post/src/main.ts" }
+    }
+  }
+}

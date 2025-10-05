@@ -1,0 +1,19 @@
+{
+  "name": "user",
+  "sourceRoot": "apps/user/src",
+  "targets": {
+    "build": {
+      "executor": "nx:run-commands",
+      "options": { "command": "tsc -p apps/user/tsconfig.app.json" }
+    },
+    "serve": {
+      "executor": "nx:run-commands",
+      "options": { "command": "node dist/apps/user/src/main.js" },
+      "dependsOn": ["build"]
+    },
+    "serve:dev": {
+      "executor": "nx:run-commands",
+      "options": { "command": "ts-node-dev --respawn --transpile-only apps/user/src/main.ts" }
+    }
+  }
+}

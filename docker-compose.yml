@@ -1,0 +1,88 @@
+version: "3.9"
+
+services:
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
+
+  user-svc:
+    build:
+      context: .
+      dockerfile: apps/user/Dockerfile
+    container_name: user-svc
+    environment:
+      PORT: 3001
+      RABBITMQ_URL: amqp://rabbitmq:5672
+      USER_EXCHANGE: user.events
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    command: >
+      sh -c "
+      until node -e \"require('net').connect(5672,'rabbitmq')
+        .on('connect',()=>process.exit(0))
+        .on('error',()=>process.exit(1))\"; do
+        echo '[user-svc] waiting for rabbitmq:5672...'; sleep 1;
+      done;
+      node dist/apps/user/main.js
+      "
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O- http://localhost:3001/health || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+
+  post-svc:
+    build:
+      context: .
+      dockerfile: apps/post/Dockerfile
+    container_name: post-svc
+    environment:
+      PORT: 3002
+      RABBITMQ_URL: amqp://rabbitmq:5672
+      USER_EXCHANGE: user.events
+      POST_QUEUE: post.user-events.q
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    command: >
+      sh -c "
+      until node -e \"require('net').connect(5672,'rabbitmq')
+        .on('connect',()=>process.exit(0))
+        .on('error',()=>process.exit(1))\"; do
+        echo '[post-svc] waiting for rabbitmq:5672...'; sleep 1;
+      done;
+      node dist/apps/post/main.js
+      "
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O- http://localhost:3002/health || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+
+  nginx:
+    image: nginx:alpine
+    container_name: nginx
+    ports:
+      - "8080:80"
+    volumes:
+      - ./infra/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      user-svc:
+        condition: service_healthy
+      post-svc:
+        condition: service_healthy

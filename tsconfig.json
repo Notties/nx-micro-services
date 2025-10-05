@@ -1,0 +1,8 @@
+{
+  "files": [],
+  "references": [
+    { "path": "libs/messaging" },
+    { "path": "apps/user" },
+    { "path": "apps/post" }
+  ]
+}

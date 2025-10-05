@@ -1,0 +1,5 @@
+{
+  "extends": "nx/presets/npm.json",
+  "npmScope": "nxms",
+  "affected": { "defaultBase": "main" }
+}
